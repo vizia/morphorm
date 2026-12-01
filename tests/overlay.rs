@@ -186,3 +186,32 @@ fn overlay_row_child_uses_horizontal_axis_for_stretch_distribution() {
     assert_eq!(world.cache.posx(&queue), 1638.0);
     assert_eq!(world.cache.width(&queue), 282.0);
 }
+
+#[test]
+fn overlay_auto_sized_row_preserves_dimensions_and_cross_alignment() {
+    let mut world = World::default();
+
+    let root = world.add(None);
+    world.set_width(root, Units::Pixels(400.0));
+    world.set_height(root, Units::Pixels(36.0));
+    world.set_alignment(root, Alignment::Center);
+    world.set_layout_type(root, LayoutType::Overlay);
+
+    let row = world.add(Some(root));
+    world.set_width(row, Units::Auto);
+    world.set_height(row, Units::Auto);
+    world.set_layout_type(row, LayoutType::Row);
+
+    let child = world.add(Some(row));
+    world.set_width(child, Units::Pixels(80.0));
+    world.set_height(child, Units::Pixels(14.0));
+
+    root.layout(&mut world.cache, &world.tree, &world.store, &mut ());
+
+    assert_eq!(world.cache.posx(&row), 160.0);
+    assert_eq!(world.cache.posy(&row), 11.0);
+    assert_eq!(world.cache.width(&row), 80.0);
+    assert_eq!(world.cache.height(&row), 14.0);
+    assert_eq!(world.cache.width(&child), 80.0);
+    assert_eq!(world.cache.height(&child), 14.0);
+}
