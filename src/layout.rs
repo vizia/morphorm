@@ -71,6 +71,12 @@ fn flip_alignment_horizontal(alignment: Alignment) -> Alignment {
 }
 
 #[inline]
+// Unlike `f32::clamp`, this does not panic when `min > max` or a bound is NaN; `max` wins, as in the other
+// constraint code in this file.
+fn clamp_range(value: f32, min: f32, max: f32) -> f32 {
+    value.max(min).min(max)
+}
+
 fn same_f32(a: f32, b: f32) -> bool {
     a.to_bits() == b.to_bits()
 }
@@ -267,7 +273,8 @@ where
             // Stretch children are constrained directly to available space,
             // while non-stretch children are measured against that space.
             let target_width = if child_width.is_stretch() {
-                available_width.clamp(
+                clamp_range(
+                    available_width,
                     child_min_width.to_px(available_width, DEFAULT_MIN),
                     child_max_width.to_px(available_width, DEFAULT_MAX),
                 )
@@ -276,7 +283,8 @@ where
             };
 
             let target_height = if child_height.is_stretch() {
-                available_height.clamp(
+                clamp_range(
+                    available_height,
                     child_min_height.to_px(available_height, DEFAULT_MIN),
                     child_max_height.to_px(available_height, DEFAULT_MAX),
                 )
@@ -391,7 +399,7 @@ where
             let leading_px = child_leading.to_px(abs_width, 0.0);
             let trailing_px = child_trailing.to_px(abs_width, 0.0);
 
-            abs_width.clamp(child_min_width, child_max_width) - leading_px - trailing_px
+            clamp_range(abs_width, child_min_width, child_max_width) - leading_px - trailing_px
         } else {
             abs_width
         };
@@ -402,7 +410,7 @@ where
             let child_top = child.top(store).unwrap_or_default().to_px(abs_height, 0.0);
             let child_bottom = child.bottom(store).unwrap_or_default().to_px(abs_height, 0.0);
 
-            abs_height.clamp(child_min_height, child_max_height) - child_top - child_bottom
+            clamp_range(abs_height, child_min_height, child_max_height) - child_top - child_bottom
         } else {
             abs_height
         };
@@ -963,7 +971,7 @@ where
                     } else {
                         0.0
                     };
-                    let computed = measured.clamp(item.min, item.max);
+                    let computed = clamp_range(measured, item.min, item.max);
 
                     item.measured = measured;
                     item.computed = computed;
@@ -1033,7 +1041,7 @@ where
             for i in start..end {
                 if items[i].cross_is_stretch {
                     let child = relative_children[i];
-                    let clamped_cross = target_cross.clamp(items[i].min_cross, items[i].max_cross);
+                    let clamped_cross = clamp_range(target_cross, items[i].min_cross, items[i].max_cross);
                     let size = layout(child, layout_type, items[i].main, clamped_cross, cache, tree, store, sublayout);
                     items[i].main = size.main;
                     items[i].cross = size.cross;
@@ -1111,7 +1119,7 @@ where
             let child_max_main = child.max_main(store, layout_type).to_px(abs_avail_main, DEFAULT_MAX);
             let main_before = child.main_before(store, layout_type).to_px(abs_avail_main, 0.0);
             let main_after = child.main_after(store, layout_type).to_px(abs_avail_main, 0.0);
-            abs_avail_main.clamp(child_min_main, child_max_main) - main_before - main_after
+            clamp_range(abs_avail_main, child_min_main, child_max_main) - main_before - main_after
         } else {
             abs_avail_main
         };
@@ -1121,7 +1129,7 @@ where
             let child_max_cross = child.max_cross(store, layout_type).to_px(abs_avail_cross, DEFAULT_MAX);
             let cross_before = child.cross_before(store, layout_type).to_px(abs_avail_cross, 0.0);
             let cross_after = child.cross_after(store, layout_type).to_px(abs_avail_cross, 0.0);
-            abs_avail_cross.clamp(child_min_cross, child_max_cross) - cross_before - cross_after
+            clamp_range(abs_avail_cross, child_min_cross, child_max_cross) - cross_before - cross_after
         } else {
             abs_avail_cross
         };
@@ -1648,7 +1656,7 @@ where
 
             let child_max_cross = child.node.max_cross(store, layout_type).to_px(parent_cross, DEFAULT_MAX);
 
-            child.cross = parent_cross.clamp(child_min_cross, child_max_cross);
+            child.cross = clamp_range(parent_cross, child_min_cross, child_max_cross);
         }
     }
 
@@ -1887,7 +1895,7 @@ where
 
         let child_max_cross = child.node.max_cross(store, layout_type).to_px(parent_cross, DEFAULT_MAX);
 
-        child.cross = parent_cross.clamp(child_min_cross, child_max_cross);
+        child.cross = clamp_range(parent_cross, child_min_cross, child_max_cross);
     }
 
     // Rerun containers only when their sizes or limits depend on changed parent dimensions.
@@ -1945,7 +1953,7 @@ where
             let child_main_before = child.main_before(store, layout_type).to_px(abs_size_main, 0.0);
             let child_main_after = child.main_after(store, layout_type).to_px(abs_size_main, 0.0);
 
-            abs_size_main.clamp(child_min_main, child_max_main) - child_main_before - child_main_after
+            clamp_range(abs_size_main, child_min_main, child_max_main) - child_main_before - child_main_after
         } else {
             abs_size_main
         };
@@ -1957,7 +1965,7 @@ where
             let child_cross_before = child.cross_before(store, layout_type).to_px(abs_size_cross, 0.0);
             let child_cross_after = child.cross_after(store, layout_type).to_px(abs_size_cross, 0.0);
 
-            abs_size_cross.clamp(child_min_cross, child_max_cross) - child_cross_before - child_cross_after
+            clamp_range(abs_size_cross, child_min_cross, child_max_cross) - child_cross_before - child_cross_after
         } else {
             abs_size_cross
         };
